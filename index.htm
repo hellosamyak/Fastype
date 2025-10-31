@@ -1,0 +1,852 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FASTYPE - Elite Typing Test</title>
+
+  <!-- Tailwind CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
+    rel="stylesheet" />
+
+  <!-- Tailwind config (CDN runtime) -->
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            'sans': ['Space Grotesk', 'sans-serif'],
+            'mono': ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            'neon': {
+              'blue': '#00d4ff',
+              'purple': '#b300ff',
+              'pink': '#ff0099',
+              'green': '#00ff88',
+            }
+          }
+        },
+      },
+    }
+  </script>
+
+  <style>
+    body {
+      font-family: 'Space Grotesk', sans-serif;
+      background: linear-gradient(135deg, #0a0e27 0%, #1a1033 50%, #0d1b2a 100%);
+      overflow-x: hidden;
+    }
+
+    @keyframes float {
+
+      0%,
+      100% {
+        transform: translateY(0px) rotate(0deg);
+      }
+
+      50% {
+        transform: translateY(-20px) rotate(5deg);
+      }
+    }
+
+    @keyframes blink {
+      50% {
+        opacity: 0;
+      }
+    }
+
+    .gradient-text {
+      background: linear-gradient(90deg, #00d4ff, #b300ff, #ff0099);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      animation: gradient-shift 3s ease infinite;
+      background-size: 200% auto;
+    }
+
+    @keyframes gradient-shift {
+
+      0%,
+      100% {
+        background-position: 0% center;
+      }
+
+      50% {
+        background-position: 100% center;
+      }
+    }
+
+    .glass-card {
+      background: rgba(255, 255, 255, 0.03);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .mode-btn {
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .mode-btn::before {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 0;
+      height: 0;
+      border-radius: 50%;
+      background: rgba(0, 212, 255, 0.12);
+      transform: translate(-50%, -50%);
+      transition: width 0.6s, height 0.6s;
+      pointer-events: none;
+    }
+
+    .mode-btn:hover::before {
+      width: 300px;
+      height: 300px;
+    }
+
+    .mode-btn.active {
+      background: linear-gradient(135deg, #00d4ff, #b300ff);
+      box-shadow: 0 0 30px rgba(0, 212, 255, 0.2);
+      color: #000;
+    }
+
+    .char-pending {
+      color: #94a3b8;
+      transition: all .15s ease;
+    }
+
+    .char-correct {
+      color: #00ff88;
+      transition: all .15s ease;
+    }
+
+    .char-incorrect {
+      color: #ff0099;
+      background: rgba(255, 0, 153, 0.08);
+      border-radius: 2px;
+      animation: shake 0.25s;
+    }
+
+    @keyframes shake {
+
+      0%,
+      100% {
+        transform: translateX(0);
+      }
+
+      25% {
+        transform: translateX(-2px);
+      }
+
+      75% {
+        transform: translateX(2px);
+      }
+    }
+
+    .cursor {
+      animation: blink 1s step-end infinite;
+      border-left: 2px solid #00d4ff;
+      margin-left: -2px;
+    }
+
+    .stat-card {
+      background: rgba(0, 212, 255, 0.03);
+      border: 1px solid rgba(0, 212, 255, 0.08);
+      transition: all .3s ease;
+    }
+
+    .stat-card:hover {
+      transform: translateY(-2px);
+      border-color: rgba(0, 212, 255, 0.16);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+    }
+
+    .progress-ring {
+      transform: rotate(-90deg);
+      transform-origin: center;
+    }
+
+    .progress-ring-circle {
+      transition: stroke-dashoffset 0.25s linear;
+    }
+
+    .benchmark-item {
+      animation: slide-up 0.45s ease forwards;
+      opacity: 0;
+    }
+
+    @keyframes slide-up {
+      from {
+        transform: translateY(12px);
+        opacity: 0;
+      }
+
+      to {
+        transform: translateY(0);
+        opacity: 1;
+      }
+    }
+
+    #typing-area {
+      transition: all .2s ease;
+    }
+
+    #typing-area:hover {
+      transform: scale(1.01);
+    }
+
+    .particle {
+      position: fixed;
+      pointer-events: none;
+      animation: particle-float 3s ease-out forwards;
+    }
+
+    @keyframes particle-float {
+      0% {
+        transform: translate(0, 0) scale(1);
+        opacity: 1;
+      }
+
+      100% {
+        transform: translate(var(--tx), var(--ty)) scale(0);
+        opacity: 0;
+      }
+    }
+
+    .glow-on-hover {
+      transition: all .25s ease;
+    }
+
+    .glow-on-hover:hover {
+      box-shadow: 0 0 20px rgba(0, 212, 255, 0.18), 0 0 40px rgba(179, 0, 255, 0.12);
+      transform: translateY(-2px);
+    }
+
+    .results-enter {
+      animation: results-enter .45s cubic-bezier(.4, 0, .2, 1);
+    }
+
+    @keyframes results-enter {
+      from {
+        opacity: 0;
+        transform: scale(.96);
+      }
+
+      to {
+        opacity: 1;
+        transform: scale(1);
+      }
+    }
+
+    /* small screens: make text prompt wrap and be readable */
+    #text-prompt {
+      word-break: break-word;
+      white-space: pre-wrap;
+      font-family: 'JetBrains Mono', monospace;
+    }
+  </style>
+</head>
+
+<body class="min-h-screen text-white p-4 sm:p-6 lg:p-8">
+
+  <!-- Background blobs -->
+  <div class="fixed inset-0 pointer-events-none opacity-30 z-0">
+    <div class="absolute top-20 left-10 w-64 h-64 bg-neon-blue rounded-full blur-3xl opacity-18"
+      style="animation: float 6s ease-in-out infinite;"></div>
+    <div class="absolute bottom-20 right-10 w-96 h-96 bg-neon-purple rounded-full blur-3xl opacity-18"
+      style="animation: float 8s ease-in-out infinite 1s;"></div>
+    <div class="absolute top-1/2 left-1/2 w-80 h-80 bg-neon-pink rounded-full blur-3xl opacity-18"
+      style="animation: float 7s ease-in-out infinite 2s;"></div>
+  </div>
+
+  <div class="relative z-10 max-w-7xl mx-auto">
+
+    <header class="text-center mb-8 sm:mb-12">
+      <h1 class="text-4xl sm:text-6xl md:text-7xl font-bold gradient-text mb-3">⚡FASTYPE</h1>
+      <p class="text-gray-400 text-sm sm:text-base">Master your keyboard. Beat your limits.</p>
+    </header>
+
+    <div class="flex flex-wrap justify-center gap-2 sm:gap-3 mb-8">
+      <button class="mode-btn px-4 py-2 sm:px-6 sm:py-3 rounded-xl font-semibold relative z-10 active"
+        data-mode="15">15s</button>
+      <button class="mode-btn px-4 py-2 sm:px-6 sm:py-3 rounded-xl font-semibold relative z-10"
+        data-mode="30">30s</button>
+      <button class="mode-btn px-4 py-2 sm:px-6 sm:py-3 rounded-xl font-semibold relative z-10"
+        data-mode="60">60s</button>
+      <button class="mode-btn px-4 py-2 sm:px-6 sm:py-3 rounded-xl font-semibold relative z-10"
+        data-mode="120">120s</button>
+      <button class="mode-btn px-4 py-2 sm:px-6 sm:py-3 rounded-xl font-semibold relative z-10"
+        data-mode="custom">Custom</button>
+    </div>
+
+    <main class="glass-card p-6 sm:p-10 rounded-3xl shadow-2xl mb-8">
+
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+
+        <div class="stat-card p-4 rounded-2xl text-center">
+          <div class="text-gray-400 text-sm font-medium mb-1">WPM</div>
+          <div id="wpm-stat" class="text-3xl sm:text-4xl font-bold" style="color: #00d4ff;">0</div>
+        </div>
+
+        <div class="stat-card p-4 rounded-2xl text-center">
+          <div class="text-gray-400 text-sm font-medium mb-1">Accuracy</div>
+          <div id="acc-stat" class="text-3xl sm:text-4xl font-bold" style="color: #00ff88;">100%</div>
+        </div>
+
+        <div class="stat-card p-4 rounded-2xl text-center">
+          <div class="text-gray-400 text-sm font-medium mb-1">CPM</div>
+          <div id="cpm-stat" class="text-3xl sm:text-4xl font-bold" style="color: #b300ff;">0</div>
+        </div>
+
+        <div class="stat-card p-4 rounded-2xl text-center relative flex flex-col justify-center">
+          <div class="text-gray-400 text-sm font-medium mb-1">Time</div>
+          <div class="relative h-12 w-full flex items-center justify-center">
+            <!-- SVG with viewBox for responsive scaling -->
+            <svg class="progress-ring w-20 h-20 absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2"
+              viewBox="0 0 80 80" aria-hidden="true">
+              <circle stroke="rgba(0,212,255,0.12)" stroke-width="3" fill="transparent" r="30" cx="40" cy="40" />
+              <circle id="progress-circle" class="progress-ring-circle" stroke="#00d4ff" stroke-width="3"
+                fill="transparent" r="30" cx="40" cy="40" stroke-dasharray="188.4" stroke-dashoffset="188.4" />
+            </svg>
+            <div id="timer-stat" class="text-3xl sm:text-4xl font-bold" style="color:#ff0099; z-index:10;">15</div>
+          </div>
+        </div>
+      </div>
+
+      <div id="typing-area"
+        class="relative bg-black bg-opacity-30 p-6 sm:p-8 rounded-2xl border border-gray-700 min-h-[150px] sm:min-h-[200px] cursor-text"
+        onclick="document.getElementById('hidden-input').focus();" tabindex="0"
+        aria-label="Typing area - click or tap to start">
+
+        <!-- Hidden input captures keyboard events.
+             inputmode helps mobile keyboards; no autofocus to avoid immediate mobile keyboard. -->
+        <input type="text" id="hidden-input" class="absolute inset-0 w-full h-full opacity-0 z-10 cursor-default"
+          autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" inputmode="text"
+          aria-hidden="false">
+
+        <div id="focus-prompt"
+          class="absolute inset-0 flex items-center justify-center text-gray-500 text-lg sm:text-xl z-0">
+          <div class="text-center">
+            <div class="text-2xl sm:text-3xl mb-1 sm:mb-2">⌨️</div>
+            <div>Click here or start typing...</div>
+          </div>
+        </div>
+
+        <div id="text-prompt" class="text-2xl sm:text-3xl leading-relaxed font-mono relative select-none"
+          aria-live="off">
+          <!-- span characters injected by JS -->
+        </div>
+      </div>
+
+      <div class="flex flex-col sm:flex-row justify-center gap-4 mt-8">
+        <button id="restart-btn"
+          class="glow-on-hover bg-gradient-to-r from-neon-blue to-neon-purple px-8 py-3 rounded-xl font-bold text-lg w-full sm:w-auto">
+          🔄 Restart
+        </button>
+        <button id="toggle-sound-btn"
+          class="glow-on-hover bg-gray-800 bg-opacity-50 px-8 py-3 rounded-xl font-bold text-lg border border-gray-700 w-full sm:w-auto">
+          🔊 Sound On
+        </button>
+      </div>
+
+    </main>
+
+    <div class="glass-card p-6 sm:p-8 rounded-3xl">
+      <h2 class="text-2xl font-bold mb-6 text-center gradient-text">Performance Benchmarks</h2>
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div class="benchmark-item stat-card p-5 rounded-xl">
+          <div class="flex items-center justify-between mb-2"><span class="text-gray-400">Best WPM</span><span>🏆</span>
+          </div>
+          <div id="best-wpm" class="text-2xl sm:text-3xl font-bold" style="color:#00d4ff;">0</div>
+        </div>
+
+        <div class="benchmark-item stat-card p-5 rounded-xl">
+          <div class="flex items-center justify-between mb-2"><span class="text-gray-400">Avg WPM</span><span>📊</span>
+          </div>
+          <div id="avg-wpm" class="text-2xl sm:text-3xl font-bold" style="color:#b300ff;">0</div>
+        </div>
+
+        <div class="benchmark-item stat-card p-5 rounded-xl">
+          <div class="flex items-center justify-between mb-2"><span class="text-gray-400">Tests
+              Taken</span><span>🎯</span></div>
+          <div id="tests-taken" class="text-2xl sm:text-3xl font-bold" style="color:#00ff88;">0</div>
+        </div>
+
+        <div class="benchmark-item stat-card p-5 rounded-xl">
+          <div class="flex items-center justify-between mb-2"><span class="text-gray-400">Best
+              Accuracy</span><span>✨</span></div>
+          <div id="best-accuracy" class="text-2xl sm:text-3xl font-bold" style="color:#ff0099;">0%</div>
+        </div>
+
+        <div class="benchmark-item stat-card p-5 rounded-xl">
+          <div class="flex items-center justify-between mb-2"><span class="text-gray-400">Total
+              Words</span><span>💬</span></div>
+          <div id="total-words" class="text-2xl sm:text-3xl font-bold" style="color:#00d4ff;">0</div>
+        </div>
+
+        <div class="benchmark-item stat-card p-5 rounded-xl">
+          <div class="flex items-center justify-between mb-2"><span class="text-gray-400">Avg
+              Accuracy</span><span>🎪</span></div>
+          <div id="avg-accuracy" class="text-2xl sm:text-3xl font-bold" style="color:#b300ff;">0%</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Results Modal -->
+  <div id="results-modal"
+    class="hidden fixed inset-0 bg-black bg-opacity-80 backdrop-blur-md z-50 items-center justify-center p-4">
+    <div class="results-enter glass-card p-8 sm:p-10 rounded-3xl shadow-2xl w-full max-w-2xl border-2"
+      style="border-color: #00d4ff;">
+      <div class="text-center mb-8">
+        <div class="text-5xl sm:text-6xl mb-4">🎉</div>
+        <h2 class="text-3xl sm:text-4xl font-bold gradient-text mb-2">Test Complete!</h2>
+        <p class="text-gray-400">Amazing work on your typing skills!</p>
+      </div>
+
+      <div class="grid grid-cols-2 gap-4 sm:gap-6 mb-8">
+        <div class="text-center bg-black bg-opacity-30 p-4 sm:p-6 rounded-2xl">
+          <div class="text-gray-400 text-sm font-medium mb-2">WPM</div>
+          <div id="final-wpm" class="text-4xl sm:text-6xl font-bold" style="color:#00d4ff;">0</div>
+        </div>
+
+        <div class="text-center bg-black bg-opacity-30 p-4 sm:p-6 rounded-2xl">
+          <div class="text-gray-400 text-sm font-medium mb-2">Accuracy</div>
+          <div id="final-acc" class="text-4xl sm:text-6xl font-bold" style="color:#00ff88;">0%</div>
+        </div>
+
+        <div class="text-center bg-black bg-opacity-30 p-4 sm:p-6 rounded-2xl">
+          <div class="text-gray-400 text-sm font-medium mb-2">CPM</div>
+          <div id="final-cpm" class="text-4xl sm:text-6xl font-bold" style="color:#b300ff;">0</div>
+        </div>
+
+        <div class="text-center bg-black bg-opacity-30 p-4 sm:p-6 rounded-2xl">
+          <div class="text-gray-400 text-sm font-medium mb-2">Raw WPM</div>
+          <div id="final-raw-wpm" class="text-4xl sm:text-6xl font-bold" style="color:#ff0099;">0</div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-4 mb-8 text-center">
+        <div class="bg-green-500 bg-opacity-10 p-4 rounded-xl border border-green-500 border-opacity-30">
+          <div class="text-neon-green text-2xl font-bold" id="final-correct">0</div>
+          <div class="text-gray-400 text-sm">Correct</div>
+        </div>
+        <div class="bg-red-500 bg-opacity-10 p-4 rounded-xl border border-red-500 border-opacity-30">
+          <div class="text-neon-pink text-2xl font-bold" id="final-incorrect">0</div>
+          <div class="text-gray-400 text-sm">Incorrect</div>
+        </div>
+      </div>
+
+      <div id="performance-message" class="text-center mb-6 text-lg sm:text-xl font-semibold"></div>
+
+      <div class="flex">
+        <button id="close-results-btn"
+          class="glow-on-hover bg-gradient-to-r from-neon-blue to-neon-purple px-8 py-4 rounded-xl font-bold text-lg w-full">Try
+          Again 🚀</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      // DOM elements
+      const textPromptEl = document.getElementById('text-prompt');
+      const hiddenInputEl = document.getElementById('hidden-input');
+      const wpmStatEl = document.getElementById('wpm-stat');
+      const accStatEl = document.getElementById('acc-stat');
+      const cpmStatEl = document.getElementById('cpm-stat');
+      const timerStatEl = document.getElementById('timer-stat');
+      const restartBtn = document.getElementById('restart-btn');
+      const focusPromptEl = document.getElementById('focus-prompt');
+      const progressCircle = document.getElementById('progress-circle');
+      const toggleSoundBtn = document.getElementById('toggle-sound-btn');
+
+      const resultsModalEl = document.getElementById('results-modal');
+      const finalWpmEl = document.getElementById('final-wpm');
+      const finalAccEl = document.getElementById('final-acc');
+      const finalCpmEl = document.getElementById('final-cpm');
+      const finalRawWpmEl = document.getElementById('final-raw-wpm');
+      const finalCorrectEl = document.getElementById('final-correct');
+      const finalIncorrectEl = document.getElementById('final-incorrect');
+      const closeResultsBtn = document.getElementById('close-results-btn');
+      const performanceMessageEl = document.getElementById('performance-message');
+
+      const bestWpmEl = document.getElementById('best-wpm');
+      const avgWpmEl = document.getElementById('avg-wpm');
+      const testsTakenEl = document.getElementById('tests-taken');
+      const bestAccuracyEl = document.getElementById('best-accuracy');
+      const totalWordsEl = document.getElementById('total-words');
+      const avgAccuracyEl = document.getElementById('avg-accuracy');
+
+      // Word list
+      const words = [
+        'the', 'be', 'to', 'of', 'and', 'a', 'in', 'that', 'have', 'I', 'it', 'for', 'not', 'on', 'with', 'he',
+        'as', 'you', 'do', 'at', 'this', 'but', 'his', 'by', 'from', 'they', 'we', 'say', 'her', 'she', 'or',
+        'an', 'will', 'my', 'one', 'all', 'would', 'there', 'their', 'what', 'so', 'up', 'out', 'if', 'about',
+        'who', 'get', 'which', 'go', 'me', 'when', 'make', 'can', 'like', 'time', 'no', 'just', 'him', 'know',
+        'take', 'person', 'into', 'year', 'your', 'good', 'some', 'could', 'them', 'see', 'other', 'than',
+        'then', 'now', 'look', 'only', 'come', 'its', 'over', 'think', 'also', 'back', 'after', 'use', 'two',
+        'how', 'our', 'work', 'first', 'well', 'way', 'even', 'new', 'want', 'because', 'any', 'these', 'give',
+        'day', 'most', 'us', 'code', 'keyboard', 'typing', 'speed', 'practice', 'fast', 'quick', 'nimble'
+      ];
+
+      // State
+      let currentPrompt = "";
+      let typedText = "";
+      let startTime = null;
+      let timerInterval = null;
+      let errors = 0;
+      let totalCharsTyped = 0;
+      let isTestActive = false;
+      let selectedMode = 15;
+      let soundEnabled = true;
+
+      let stats = {
+        bestWpm: 0,
+        avgWpm: 0,
+        testsTaken: 0,
+        totalWpm: 0,
+        bestAccuracy: 0,
+        totalWords: 0,
+        totalAccuracy: 0
+      };
+
+      // progress circle constants
+      const RADIUS = 30;
+      const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
+
+      // Initialize
+      loadStats();
+      updateBenchmarksUI();
+      initTest();
+
+      // --- Persistence ---
+      function loadStats() {
+        try {
+          const saved = localStorage.getItem('typingStats');
+          if (saved) stats = JSON.parse(saved);
+        } catch (e) { console.warn('Failed to load stats', e); }
+      }
+
+      function saveStats() {
+        try {
+          localStorage.setItem('typingStats', JSON.stringify(stats));
+        } catch (e) { console.warn('Failed to save stats', e); }
+      }
+
+      function updateBenchmarksUI() {
+        bestWpmEl.textContent = Math.round(stats.bestWpm) || 0;
+        avgWpmEl.textContent = stats.testsTaken > 0 ? Math.round(stats.totalWpm / stats.testsTaken) : 0;
+        testsTakenEl.textContent = stats.testsTaken || 0;
+        bestAccuracyEl.textContent = Math.round(stats.bestAccuracy) + '%';
+        totalWordsEl.textContent = stats.totalWords || 0;
+        avgAccuracyEl.textContent = stats.testsTaken > 0 ? Math.round(stats.totalAccuracy / stats.testsTaken) + '%' : '0%';
+      }
+
+      // --- Event listeners ---
+      document.querySelectorAll('.mode-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          const mode = btn.dataset.mode;
+          if (mode === 'custom') {
+            const customTime = window.prompt('Enter time in seconds (5-300):', '30');
+            const t = parseInt(customTime, 10);
+            if (!isNaN(t) && t >= 5 && t <= 300) selectedMode = t;
+            else {
+              selectedMode = 30;
+              document.querySelector('[data-mode="30"]').classList.add('active');
+            }
+          } else {
+            selectedMode = parseInt(mode, 10) || 15;
+          }
+          initTest();
+        });
+      });
+
+      toggleSoundBtn.addEventListener('click', () => {
+        soundEnabled = !soundEnabled;
+        toggleSoundBtn.textContent = soundEnabled ? '🔊 Sound On' : '🔇 Sound Off';
+      });
+
+      restartBtn.addEventListener('click', initTest);
+      closeResultsBtn.addEventListener('click', initTest);
+
+      // Input handlers
+      hiddenInputEl.addEventListener('input', handleInput);
+      hiddenInputEl.addEventListener('focus', () => focusPromptEl.classList.add('hidden'));
+      hiddenInputEl.addEventListener('blur', () => {
+        if (!isTestActive && typedText.length === 0) focusPromptEl.classList.remove('hidden');
+      });
+      hiddenInputEl.addEventListener('paste', (e) => e.preventDefault());
+
+      // --- Core functions ---
+      function initTest() {
+        isTestActive = false;
+        typedText = "";
+        startTime = null;
+        errors = 0;
+        totalCharsTyped = 0;
+
+        if (timerInterval) {
+          clearInterval(timerInterval);
+          timerInterval = null;
+        }
+
+        wpmStatEl.textContent = "0";
+        accStatEl.textContent = "100%";
+        cpmStatEl.textContent = "0";
+        timerStatEl.textContent = selectedMode;
+        hiddenInputEl.value = "";
+        resultsModalEl.classList.add('hidden');
+        resultsModalEl.classList.remove('flex');
+
+        progressCircle.style.strokeDasharray = `${CIRCUMFERENCE}`;
+        progressCircle.style.strokeDashoffset = `${CIRCUMFERENCE}`;
+
+        generatePrompt();
+        renderPrompt();
+
+        hiddenInputEl.setAttribute('maxlength', currentPrompt.length);
+        // don't autofocus on load (mobile UX), but focus when user clicks typing area
+        hiddenInputEl.value = "";
+        focusPromptEl.classList.remove('hidden');
+      }
+
+      function generatePrompt() {
+        const promptWords = [];
+        for (let i = 0; i < 50; i++) {
+          promptWords.push(words[Math.floor(Math.random() * words.length)]);
+        }
+        currentPrompt = promptWords.join(' ');
+      }
+
+      function renderPrompt() {
+        textPromptEl.innerHTML = "";
+        currentPrompt.split('').forEach((char, index) => {
+          const charSpan = document.createElement('span');
+          charSpan.textContent = char;
+          charSpan.className = 'char-pending';
+          if (index === 0) charSpan.classList.add('cursor');
+          textPromptEl.appendChild(charSpan);
+        });
+      }
+
+      function startTest() {
+        if (isTestActive) return;
+        isTestActive = true;
+        startTime = new Date();
+        const totalTime = selectedMode;
+
+        timerInterval = setInterval(() => {
+          const elapsedTime = (new Date() - startTime) / 1000;
+          const remainingTime = Math.max(0, totalTime - elapsedTime);
+
+          timerStatEl.textContent = Math.ceil(remainingTime);
+
+          // progress circle
+          const progress = Math.min(1, elapsedTime / totalTime);
+          const offset = CIRCUMFERENCE - (progress * CIRCUMFERENCE);
+          progressCircle.style.strokeDashoffset = `${offset}`;
+
+          updateStats();
+
+          if (remainingTime <= 0) endTest();
+        }, 100);
+      }
+
+      function handleInput() {
+        focusPromptEl.classList.add('hidden');
+
+        // Start timer on first keypress
+        if (!isTestActive && hiddenInputEl.value.length > 0) startTest();
+
+        // Trim input to prompt length
+        if (hiddenInputEl.value.length > currentPrompt.length) {
+          hiddenInputEl.value = hiddenInputEl.value.slice(0, currentPrompt.length);
+        }
+
+        typedText = hiddenInputEl.value;
+        const typedChars = typedText.split('');
+        const promptChars = textPromptEl.children;
+
+        totalCharsTyped = typedText.length;
+        let currentErrors = 0;
+        let correctChars = 0;
+
+        // Update each displayed char based on typed input
+        Array.from(promptChars).forEach((charSpan, index) => {
+          const typedChar = typedChars[index];
+          const hadClass = charSpan.className || '';
+
+          charSpan.classList.remove('char-correct', 'char-incorrect', 'char-pending', 'cursor');
+
+          if (typedChar === undefined || typedChar === '') {
+            charSpan.classList.add('char-pending');
+          } else if (typedChar === charSpan.textContent) {
+            charSpan.classList.add('char-correct');
+            correctChars++;
+            // particle/sound only for newly typed chars (last typed)
+            if (!hadClass.includes('char-correct') && index === typedChars.length - 1) {
+              playSound(true);
+              const rect = charSpan.getBoundingClientRect();
+              createParticle(rect.left + rect.width / 2, rect.top + 8, '#00ff88');
+            }
+          } else {
+            charSpan.classList.add('char-incorrect');
+            currentErrors++;
+            if (!hadClass.includes('char-incorrect') && index === typedChars.length - 1) {
+              playSound(false);
+              const rect = charSpan.getBoundingClientRect();
+              createParticle(rect.left + rect.width / 2, rect.top + 8, '#ff0099');
+            }
+          }
+        });
+
+        errors = currentErrors;
+
+        // update cursor
+        if (typedText.length < textPromptEl.children.length) {
+          textPromptEl.children[typedText.length].classList.add('cursor');
+        }
+
+        updateStats();
+      }
+
+      function updateStats() {
+        if (!startTime) return;
+
+        const elapsedTime = (new Date() - startTime) / 1000;
+        if (elapsedTime <= 0) return;
+
+        const wpm = (totalCharsTyped / 5) / (elapsedTime / 60);
+        wpmStatEl.textContent = Math.round(wpm) || 0;
+
+        const cpm = totalCharsTyped / (elapsedTime / 60);
+        cpmStatEl.textContent = Math.round(cpm) || 0;
+
+        const correctChars = totalCharsTyped - errors;
+        const accuracy = totalCharsTyped > 0 ? (correctChars / totalCharsTyped) * 100 : 100;
+        accStatEl.textContent = Math.round(accuracy) + '%';
+      }
+
+      function endTest() {
+        isTestActive = false;
+        clearInterval(timerInterval);
+        timerInterval = null;
+        hiddenInputEl.blur();
+
+        const elapsedTimeInMinutes = selectedMode / 60;
+        const correctChars = Math.max(0, totalCharsTyped - errors);
+
+        const finalWPM = (correctChars / 5) / elapsedTimeInMinutes;
+        const finalAccuracy = totalCharsTyped > 0 ? (correctChars / totalCharsTyped) * 100 : 0;
+        const finalCPM = correctChars / elapsedTimeInMinutes;
+        const rawWPM = (totalCharsTyped / 5) / elapsedTimeInMinutes;
+
+        finalWpmEl.textContent = Math.round(finalWPM);
+        finalAccEl.textContent = Math.round(finalAccuracy) + '%';
+        finalCpmEl.textContent = Math.round(finalCPM);
+        finalRawWpmEl.textContent = Math.round(rawWPM);
+        finalCorrectEl.textContent = correctChars;
+        finalIncorrectEl.textContent = errors;
+
+        // Update persistent stats safely
+        stats.testsTaken = (stats.testsTaken || 0) + 1;
+        stats.totalWpm = (stats.totalWpm || 0) + finalWPM;
+        stats.totalAccuracy = (stats.totalAccuracy || 0) + finalAccuracy;
+        stats.totalWords = (stats.totalWords || 0) + Math.round(correctChars / 5);
+
+        if (finalWPM > (stats.bestWpm || 0)) stats.bestWpm = finalWPM;
+        if (finalAccuracy > (stats.bestAccuracy || 0)) stats.bestAccuracy = finalAccuracy;
+
+        saveStats();
+        updateBenchmarksUI();
+
+        let message = '';
+        if (finalWPM >= 80 && finalAccuracy >= 95) message = "🔥 LEGENDARY! You're a typing master! 🔥";
+        else if (finalWPM >= 60 && finalAccuracy >= 90) message = "⭐ EXCELLENT! Outstanding performance! ⭐";
+        else if (finalWPM >= 40 && finalAccuracy >= 85) message = "👍 GREAT! Keep up the good work! 👍";
+        else if (finalWPM >= 20) message = "💪 GOOD START! Practice makes perfect! 💪";
+        else message = "🎯 KEEP GOING! You're improving! 🎯";
+        performanceMessageEl.textContent = message;
+
+        // show modal
+        resultsModalEl.classList.remove('hidden');
+        resultsModalEl.classList.add('flex');
+      }
+
+      // --- Utilities ---
+      function playSound(correct) {
+        if (!soundEnabled) return;
+        try {
+          const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+
+          osc.frequency.value = correct ? 880 : 440;
+          osc.type = 'sine';
+          gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.12);
+
+          osc.start(audioCtx.currentTime);
+          osc.stop(audioCtx.currentTime + 0.12);
+        } catch (e) {
+          // audio not available — silently ignore
+        }
+      }
+
+      function createParticle(x, y, color) {
+        const particle = document.createElement('div');
+        particle.className = 'particle';
+        particle.style.left = x + 'px';
+        particle.style.top = y + 'px';
+        particle.style.width = '6px';
+        particle.style.height = '6px';
+        particle.style.borderRadius = '50%';
+        particle.style.background = color;
+        particle.style.setProperty('--tx', (Math.random() - 0.5) * 100 + 'px');
+        particle.style.setProperty('--ty', (Math.random() - 0.5) * 80 - 40 + 'px');
+        document.body.appendChild(particle);
+        setTimeout(() => particle.remove(), 3200);
+      }
+
+      // clicking typing area focuses hidden input
+      document.getElementById('typing-area').addEventListener('click', () => {
+        hiddenInputEl.focus();
+      });
+
+      // keyboard accessibility: pressing space on area focuses input
+      document.getElementById('typing-area').addEventListener('keydown', (e) => {
+        // --- THIS IS THE FIX ---
+        // If the hidden input is already focused, let the spacebar work normally
+        if (document.activeElement === hiddenInputEl) {
+          return;
+        }
+        // --- END OF FIX ---
+
+        if (e.key === ' ' || e.key === 'Enter') {
+          e.preventDefault();
+          hiddenInputEl.focus();
+        }
+      });
+    });
+  </script>
+
+</body>
+
+</html>
